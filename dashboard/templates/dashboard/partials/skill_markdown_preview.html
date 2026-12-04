@@ -1,0 +1,9 @@
+<div class="skill-preview-fragment">
+  <div class="skill-preview-fragment-toolbar">
+    <span>Rendered Markdown</span>
+    <a href="{% url 'skill_view' skill.id %}?view=raw">View raw file ↗</a>
+  </div>
+  <article class="markdown-document">
+    {{ preview_html }}
+  </article>
+</div>

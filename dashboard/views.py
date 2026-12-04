@@ -2,11 +2,15 @@ from django.contrib.auth.decorators import login_required
 from django.contrib.auth.views import LoginView
 from django.contrib import messages
 from django.db import transaction
-from django.http import FileResponse
+from django.http import FileResponse, Http404, HttpResponseBadRequest
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
+from django.utils.safestring import mark_safe
 from django.utils import timezone
 from django.views.decorators.http import require_http_methods
+
+import bleach
+import markdown
 
 from .forms import RegistrationForm, SkillForm
 from .models import AdminAccessRequest, Skill
@@ -271,10 +275,7 @@ def skill_registry(request):
 
 @login_required
 def skill_file(request, skill_id):
-    if request.user.has_perm("dashboard.view_skill"):
-        skill = get_object_or_404(Skill, pk=skill_id)
-    else:
-        skill = get_object_or_404(Skill, pk=skill_id, owner=request.user)
+    skill = _get_accessible_skill(request, skill_id)
 
     response = FileResponse(
         skill.uploaded_file.open("rb"),
@@ -283,3 +284,83 @@ def skill_file(request, skill_id):
     )
     response["X-Content-Type-Options"] = "nosniff"
     return response
+
+
+@login_required
+def skill_view(request, skill_id):
+    skill = _get_accessible_skill(request, skill_id)
+    if not skill.is_markdown:
+        raise Http404("Only Markdown skills can be previewed.")
+
+    with skill.uploaded_file.open("rb") as uploaded_file:
+        try:
+            raw_content = uploaded_file.read().decode("utf-8-sig")
+        except UnicodeDecodeError:
+            return HttpResponseBadRequest(
+                "This Markdown file is not encoded as UTF-8."
+            )
+
+    view_mode = request.GET.get("view", "preview")
+    if view_mode not in {"preview", "raw"}:
+        view_mode = "preview"
+
+    preview_html = bleach.clean(
+        markdown.markdown(
+            raw_content,
+            extensions=["fenced_code", "sane_lists", "tables"],
+        ),
+        tags={
+            "a",
+            "blockquote",
+            "br",
+            "code",
+            "del",
+            "em",
+            "h1",
+            "h2",
+            "h3",
+            "h4",
+            "hr",
+            "li",
+            "ol",
+            "p",
+            "pre",
+            "strong",
+            "table",
+            "tbody",
+            "td",
+            "th",
+            "thead",
+            "tr",
+            "ul",
+        },
+        attributes={"a": ["href", "title"]},
+        protocols={"http", "https", "mailto"},
+        strip=True,
+    )
+
+    context = {
+        "skill": skill,
+        "raw_content": raw_content,
+        "preview_html": mark_safe(preview_html),
+        "view_mode": view_mode,
+    }
+    template = (
+        "dashboard/partials/skill_markdown_preview.html"
+        if request.GET.get("fragment") == "1" and view_mode == "preview"
+        else "dashboard/skill_file_view.html"
+    )
+    response = render(request, template, context)
+    response["Content-Security-Policy"] = (
+        "default-src 'none'; style-src 'self'; base-uri 'none'; "
+        "form-action 'self'; frame-ancestors 'none'"
+    )
+    response["X-Content-Type-Options"] = "nosniff"
+    response["Referrer-Policy"] = "strict-origin-when-cross-origin"
+    return response
+
+
+def _get_accessible_skill(request, skill_id):
+    if request.user.has_perm("dashboard.view_skill"):
+        return get_object_or_404(Skill, pk=skill_id)
+    return get_object_or_404(Skill, pk=skill_id, owner=request.user)

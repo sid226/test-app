@@ -45,4 +45,6 @@ These credentials are for local development only. The command refuses to run whe
 
 Signed-in users can create skills at `/skills/` with a name, version, description, and `.md`, `.zip`, `.json`, `.yaml`, or `.yml` file (maximum 10 MB). New versions start with approval status **Requested** and appear only to their owner until reviewed. A workspace admin can use `/admin/` to approve a submission or mark it as needing changes. On approval, the user sees approval status **Success**. After approval, add deployment targets in the skill's deployment section in Django Admin; the owner then sees those tools and environments in the registry.
 
-Uploaded files are stored under `MEDIA_ROOT` and are not directly served by the development dashboard. Review and scan uploaded packages before approving or deploying them.
+For `.md` files, choose **Preview** in the Skill Registry to open a rendered Markdown modal without leaving the page. The modal links to **Raw** for the original text; the full viewer remains available if JavaScript is unavailable. Rendered HTML is sanitized, and the raw view escapes content as text. Both are restricted to the file owner or an account with the Django skill-view permission. Other supported file types remain download-only.
+
+Uploaded files are stored under `MEDIA_ROOT`. Review and scan uploaded packages before approving or deploying them.

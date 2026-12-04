@@ -170,7 +170,13 @@
                         <td>
                           <div class="skill-cell">
                             <span class="skill-file-icon">▤</span>
-                            <span><strong>{{ skill.name }}</strong><small><a class="skill-file-link" href="{% url 'skill_file' skill.id %}">{{ skill.original_filename }} ↗</a></small></span>
+                            <span>
+                              <strong>{{ skill.name }}</strong>
+                              <small>
+                                {% if skill.is_markdown %}<a class="skill-file-link skill-preview-trigger" href="{% url 'skill_view' skill.id %}" data-preview-url="{% url 'skill_view' skill.id %}?fragment=1" data-raw-url="{% url 'skill_view' skill.id %}?view=raw" data-skill-name="{{ skill.name }}" data-skill-version="{{ skill.version }}">Preview</a><span class="file-action-separator">·</span>{% endif %}
+                                <a class="skill-file-link" href="{% url 'skill_file' skill.id %}">Download {{ skill.original_filename }}</a>
+                              </small>
+                            </span>
                           </div>
                           <p class="skill-description">{{ skill.description|truncatechars:140 }}</p>
                           {% if skill.review_note %}<p class="review-note">Admin note: {{ skill.review_note }}</p>{% endif %}
@@ -342,6 +348,23 @@
       </main>
     </div>
     <div id="toast" class="toast" role="status" aria-live="polite"></div>
+    {% if active_section == "skills" %}
+      <dialog class="skill-preview-modal" id="skill-preview-modal" aria-labelledby="skill-preview-title">
+        <div class="skill-preview-modal-header">
+          <div>
+            <p class="reader-file-type">MARKDOWN PREVIEW</p>
+            <h2 id="skill-preview-title"></h2>
+            <p class="skill-preview-modal-meta" id="skill-preview-meta"></p>
+          </div>
+          <form method="dialog">
+            <button class="skill-preview-close" type="submit" aria-label="Close preview">×</button>
+          </form>
+        </div>
+        <div class="skill-preview-modal-content" id="skill-preview-content" aria-live="polite">
+          <p class="skill-preview-loading">Loading Markdown preview…</p>
+        </div>
+      </dialog>
+    {% endif %}
     {{ auth_user|json_script:"auth-user-data" }}
     <script src="{% static 'dashboard/dashboard.js' %}" defer></script>
   </body>

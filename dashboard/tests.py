@@ -313,6 +313,101 @@ class SkillRegistryTests(TestCase):
         self.assertEqual(b"".join(response.streaming_content), b"# Meeting Notes")
         self.assertEqual(response["Content-Disposition"], 'attachment; filename="SKILL.md"')
 
+    def test_owner_can_preview_and_view_raw_markdown(self):
+        markdown_body = (
+            "# Workflow guide\n\n"
+            "Use **approved skills** carefully.\n\n"
+            "<script>alert('unsafe')</script>\n\n"
+            "[unsafe](javascript:alert('unsafe'))"
+        )
+        self.upload_skill(
+            uploaded_file=SimpleUploadedFile(
+                "SKILL.md",
+                markdown_body.encode("utf-8"),
+                content_type="text/markdown",
+            )
+        )
+        skill = Skill.objects.get(name="Meeting Notes")
+        view_url = reverse("skill_view", kwargs={"skill_id": skill.pk})
+
+        preview = self.client.get(view_url)
+
+        self.assertEqual(preview.status_code, 200)
+        self.assertContains(preview, "<h1>Workflow guide</h1>")
+        self.assertContains(preview, "<strong>approved skills</strong>")
+        self.assertNotContains(preview, "<script>")
+        self.assertNotContains(preview, 'href="javascript:')
+        self.assertContains(preview, "Raw")
+        self.assertContains(preview, "Download file")
+
+        raw = self.client.get(view_url, {"view": "raw"})
+
+        self.assertEqual(raw.status_code, 200)
+        self.assertContains(raw, "&lt;script&gt;alert(&#x27;unsafe&#x27;)&lt;/script&gt;")
+        self.assertContains(raw, "# Workflow guide")
+        self.assertContains(raw, "Preview")
+
+    def test_preview_fragment_is_sanitized_and_suitable_for_modal(self):
+        self.upload_skill(
+            uploaded_file=SimpleUploadedFile(
+                "SKILL.md",
+                b"# Modal preview\n\n<script>alert('unsafe')</script>",
+                content_type="text/markdown",
+            )
+        )
+        skill = Skill.objects.get(name="Meeting Notes")
+
+        response = self.client.get(
+            reverse("skill_view", kwargs={"skill_id": skill.pk}),
+            {"fragment": "1"},
+        )
+
+        self.assertEqual(response.status_code, 200)
+        self.assertNotContains(response, "<!doctype html>")
+        self.assertContains(response, "<h1>Modal preview</h1>")
+        self.assertNotContains(response, "<script>")
+        self.assertContains(response, "?view=raw")
+
+    def test_registry_contains_same_page_preview_modal_trigger(self):
+        self.upload_skill()
+
+        response = self.client.get(reverse("skill_registry"))
+
+        self.assertContains(response, 'class="skill-preview-modal"')
+        self.assertContains(response, 'class="skill-file-link skill-preview-trigger"')
+        self.assertContains(response, "data-preview-url=")
+
+    def test_non_markdown_skill_cannot_use_markdown_viewer(self):
+        self.upload_skill(
+            uploaded_file=SimpleUploadedFile(
+                "skill.zip",
+                b"zip contents",
+                content_type="application/zip",
+            )
+        )
+        skill = Skill.objects.get(name="Meeting Notes")
+
+        response = self.client.get(
+            reverse("skill_view", kwargs={"skill_id": skill.pk})
+        )
+
+        self.assertEqual(response.status_code, 404)
+
+    def test_other_users_cannot_view_markdown(self):
+        self.upload_skill()
+        skill = Skill.objects.get(name="Meeting Notes")
+        other_user = User.objects.create_user(
+            username="markdown-reader",
+            password="StrongPassword123!",
+        )
+        self.client.force_login(other_user)
+
+        response = self.client.get(
+            reverse("skill_view", kwargs={"skill_id": skill.pk})
+        )
+
+        self.assertEqual(response.status_code, 404)
+
     def test_other_users_cannot_download_uploaded_file(self):
         self.upload_skill()
         skill = Skill.objects.get(name="Meeting Notes")

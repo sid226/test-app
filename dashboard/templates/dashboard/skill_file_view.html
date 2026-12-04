@@ -1,0 +1,56 @@
+{% load static %}
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="description" content="View the raw or rendered Markdown for {{ skill.name }}.">
+    <title>{{ skill.name }} · v{{ skill.version }} | Skill Govern</title>
+    <link rel="stylesheet" href="{% static 'dashboard/dashboard.css' %}">
+  </head>
+  <body class="skill-reader-page">
+    <header class="skill-reader-topbar">
+      <a class="reader-back-link" href="{% url 'skill_registry' %}">← <span>Skill Registry</span></a>
+      <a class="brand reader-brand" href="{% url 'overview' %}">
+        <span class="brand-mark" aria-hidden="true">✦</span>
+        <span><strong>skillgovern</strong><small>AI CAPABILITY CONTROL</small></span>
+      </a>
+      <div class="reader-user">
+        <span>{{ request.user.get_username }}</span>
+        <form method="post" action="{% url 'logout' %}">
+          {% csrf_token %}
+          <button type="submit">Sign out</button>
+        </form>
+      </div>
+    </header>
+
+    <main class="skill-reader-content">
+      <div class="reader-breadcrumb">Workspace <span>/</span> Skill Registry <span>/</span> {{ skill.name }}</div>
+      <section class="reader-heading">
+        <div>
+          <span class="reader-file-type">MARKDOWN FILE</span>
+          <h1>{{ skill.name }}</h1>
+          <p>{{ skill.original_filename }} <span>·</span> Version {{ skill.version }}</p>
+        </div>
+        <a class="reader-download" href="{% url 'skill_file' skill.id %}">↓ <span>Download file</span></a>
+      </section>
+
+      <section class="reader-panel">
+        <div class="reader-toolbar">
+          <div class="reader-tabs" aria-label="Markdown display mode">
+            <a class="{% if view_mode == 'preview' %}active{% endif %}" href="{% url 'skill_view' skill.id %}?view=preview" {% if view_mode == "preview" %}aria-current="page"{% endif %}>Preview</a>
+            <a class="{% if view_mode == 'raw' %}active{% endif %}" href="{% url 'skill_view' skill.id %}?view=raw" {% if view_mode == "raw" %}aria-current="page"{% endif %}>Raw</a>
+          </div>
+          <span class="reader-toolbar-filename">{{ skill.original_filename }}</span>
+        </div>
+        <article class="markdown-document{% if view_mode == 'raw' %} raw-markdown{% endif %}">
+          {% if view_mode == "raw" %}
+            <pre><code>{{ raw_content }}</code></pre>
+          {% else %}
+            {{ preview_html }}
+          {% endif %}
+        </article>
+      </section>
+    </main>
+  </body>
+</html>

@@ -1,4 +1,42 @@
 (() => {
+  const previewModal = document.getElementById("skill-preview-modal");
+  const previewContent = document.getElementById("skill-preview-content");
+  const previewTitle = document.getElementById("skill-preview-title");
+  const previewMeta = document.getElementById("skill-preview-meta");
+
+  if (previewModal && previewContent && previewTitle && previewMeta) {
+    document.querySelectorAll(".skill-preview-trigger").forEach((link) => {
+      link.addEventListener("click", async (event) => {
+        event.preventDefault();
+        previewTitle.textContent = link.dataset.skillName || "Skill preview";
+        previewMeta.textContent = `Version ${link.dataset.skillVersion || ""}`;
+        previewContent.innerHTML = '<p class="skill-preview-loading">Loading Markdown preview…</p>';
+        previewModal.showModal();
+
+        try {
+          const response = await fetch(link.dataset.previewUrl, {
+            credentials: "same-origin",
+            headers: { Accept: "text/html" },
+          });
+          if (!response.ok) {
+            throw new Error(`Preview request failed with status ${response.status}.`);
+          }
+          previewContent.innerHTML = await response.text();
+        } catch (error) {
+          console.error("Could not load the Markdown preview.", error);
+          const message = document.createElement("p");
+          message.className = "skill-preview-error";
+          message.textContent = "The preview could not be loaded. Open the full viewer to try again.";
+          const fallback = document.createElement("a");
+          fallback.href = link.href;
+          fallback.textContent = "Open full viewer";
+          fallback.className = "skill-preview-fallback";
+          previewContent.replaceChildren(message, fallback);
+        }
+      });
+    });
+  }
+
   const skillFormPanel = document.getElementById("skill-upload");
   if (skillFormPanel && window.location.hash === "#skill-upload") {
     const skillDetails = skillFormPanel.closest("details");

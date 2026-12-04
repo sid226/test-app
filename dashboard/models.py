@@ -68,6 +68,10 @@ class Skill(models.Model):
     def __str__(self):
         return f"{self.name} v{self.version}"
 
+    @property
+    def is_markdown(self):
+        return self.original_filename.lower().endswith(".md")
+
 
 class SkillDeployment(models.Model):
     skill = models.ForeignKey(

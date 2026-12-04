@@ -1,0 +1,12 @@
+Python-first stack for the AI skill governance platform
+
+- Backend: Django + Django REST Framework for APIs, data models, permissions, and approval workflows.
+- UI: Django templates with responsive static CSS and small amounts of vanilla JavaScript; no Node.js required.
+- Django Admin: Reserve it for internal maintenance; use custom template views for user and admin experiences.
+- Database: PostgreSQL for skills, versions, access rules, approvals, and audit metadata.
+- Authentication: Organization OIDC provider (for example, Entra ID or Okta).
+- Artifact storage: S3-compatible object storage for skill packages and related files.
+- Background jobs: Add Celery + Redis when scanning, publishing, or notifications need asynchronous processing.
+- Policy engine: Add OPA for centralized, independently testable policy rules as requirements grow.
+
+Enforce role-based permissions in Django views and templates. Python being installed is enough to begin local development; PostgreSQL and external services can be added when needed.

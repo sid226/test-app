@@ -1,0 +1,14 @@
+{% extends "admin/base.html" %}
+{% load static %}
+
+{% block title %}{{ title }} | {{ site_title|default:"Django site admin" }}{% endblock %}
+
+{% block branding %}
+  <h1 id="site-name"><a href="{% url 'admin:index' %}">{{ site_header|default:"Django administration" }}</a></h1>
+{% endblock %}
+
+{% block extrahead %}
+  {{ block.super }}
+  {{ auth_metadata|json_script:"auth-user-data" }}
+  <script src="{% static 'dashboard/dashboard.js' %}" defer></script>
+{% endblock %}

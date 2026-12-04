@@ -1,0 +1,147 @@
+{% load static %}
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="description" content="Sign in to Skill Govern to manage AI skills and workspace governance.">
+    <title>{% if mode == "register" %}Create account{% else %}Sign in{% endif %} | Skill Govern</title>
+    <link rel="stylesheet" href="{% static 'dashboard/dashboard.css' %}">
+    <link rel="stylesheet" href="{% static 'dashboard/auth.css' %}">
+  </head>
+  <body class="auth-page">
+    <main class="auth-layout">
+      <section class="auth-showcase">
+        <a class="brand auth-brand" href="{% url 'login' %}">
+          <span class="brand-mark" aria-hidden="true">✦</span>
+          <span><strong>skillgovern</strong><small>AI CAPABILITY CONTROL</small></span>
+        </a>
+        <div class="showcase-content">
+          <span class="showcase-eyebrow"><i></i> TRUSTED AI. CLEAR GOVERNANCE.</span>
+          <h1>Bring every AI capability under control.</h1>
+          <p>One place to approve skills, manage access, and keep a clear record of what your AI can do.</p>
+          <div class="showcase-card">
+            <div class="showcase-card-icon">◇</div>
+            <div>
+              <strong>Governance you can see</strong>
+              <span>Approvals, guardrails, and activity in one workspace.</span>
+            </div>
+            <span class="showcase-check">✓</span>
+          </div>
+          <div class="showcase-trust"><span>✓</span> Role-based workspace access <b>·</b> Auditable activity</div>
+        </div>
+        <div class="showcase-footer">© 2026 Skill Govern <span>Secure AI capability management</span></div>
+      </section>
+
+      <section class="auth-main">
+        <div class="auth-card">
+          <div class="auth-mobile-brand">
+            <span class="brand-mark">✦</span>
+            <strong>skillgovern</strong>
+          </div>
+          <div class="auth-heading">
+            <span class="auth-kicker">{% if mode == "register" %}GET STARTED{% else %}WELCOME BACK{% endif %}</span>
+            <h2>{% if mode == "register" %}Create your account{% else %}Sign in to your workspace{% endif %}</h2>
+            <p>{% if mode == "register" %}Set up your account to access Skill Govern.{% else %}Enter your credentials to continue to Skill Govern.{% endif %}</p>
+          </div>
+
+          <div class="auth-tabs" role="tablist" aria-label="Account options">
+            <a role="tab" aria-selected="{% if mode != 'register' %}true{% else %}false{% endif %}"
+               class="{% if mode != 'register' %}selected{% endif %}" href="{% url 'login' %}">Sign in</a>
+            <a role="tab" aria-selected="{% if mode == 'register' %}true{% else %}false{% endif %}"
+               class="{% if mode == 'register' %}selected{% endif %}" href="{% url 'register' %}">Create account</a>
+          </div>
+
+          {% if admin_request_submitted %}
+            <div class="auth-message success-message" role="status">
+              Account created. Your admin access request is waiting for approval by an existing administrator.
+            </div>
+          {% elif registered %}
+            <div class="auth-message success-message" role="status">
+              Account created. Sign in with your username and password.
+            </div>
+          {% endif %}
+
+          {% if mode == "register" %}
+            <form class="auth-form" method="post" action="{% url 'register' %}">
+              {% csrf_token %}
+              {% if register_form.non_field_errors %}
+                <div class="auth-message error-message">{{ register_form.non_field_errors }}</div>
+              {% endif %}
+              <label for="{{ register_form.first_name.id_for_label }}">Full name</label>
+              {{ register_form.first_name }}
+              {% for error in register_form.first_name.errors %}<span class="field-error">{{ error }}</span>{% endfor %}
+
+              <label for="{{ register_form.username.id_for_label }}">Username</label>
+              {{ register_form.username }}
+              {% for error in register_form.username.errors %}<span class="field-error">{{ error }}</span>{% endfor %}
+
+              <label for="{{ register_form.email.id_for_label }}">Work email</label>
+              {{ register_form.email }}
+              {% for error in register_form.email.errors %}<span class="field-error">{{ error }}</span>{% endfor %}
+
+              <fieldset class="account-type-field">
+                <legend>Register as</legend>
+                <div class="account-type-options">
+                  {% for value, label in register_form.account_type.field.choices %}
+                    <label class="account-type-option" for="account-type-{{ value }}">
+                      <input
+                        id="account-type-{{ value }}"
+                        type="radio"
+                        name="account_type"
+                        value="{{ value }}"
+                        {% if register_form.account_type.value == value %}checked{% endif %}
+                      >
+                      <span>
+                        <strong>{{ label }}</strong>
+                        <small>{% if value == "admin" %}Request admin access; approval is required.{% else %}Create and manage your own skills.{% endif %}</small>
+                      </span>
+                    </label>
+                  {% endfor %}
+                </div>
+                {% for error in register_form.account_type.errors %}<span class="field-error">{{ error }}</span>{% endfor %}
+              </fieldset>
+
+              <label for="{{ register_form.password1.id_for_label }}">Password</label>
+              {{ register_form.password1 }}
+              {% for error in register_form.password1.errors %}<span class="field-error">{{ error }}</span>{% endfor %}
+
+              <label for="{{ register_form.password2.id_for_label }}">Confirm password</label>
+              {{ register_form.password2 }}
+              {% for error in register_form.password2.errors %}<span class="field-error">{{ error }}</span>{% endfor %}
+
+              <button class="auth-submit" type="submit">Create account <span>→</span></button>
+            </form>
+            <p class="role-note"><span>◇</span> Selecting Admin submits a request only; it does not grant administrator permissions until an existing admin approves it.</p>
+          {% else %}
+            <form class="auth-form" method="post" action="{% url 'login' %}">
+              {% csrf_token %}
+              <input type="hidden" name="next" value="{{ next }}">
+              {% if form.non_field_errors %}
+                <div class="auth-message error-message">{{ form.non_field_errors }}</div>
+              {% endif %}
+              <label for="{{ form.username.id_for_label }}">Username</label>
+              {{ form.username }}
+              {% for error in form.username.errors %}<span class="field-error">{{ error }}</span>{% endfor %}
+
+              <div class="password-label">
+                <label for="{{ form.password.id_for_label }}">Password</label>
+              </div>
+              {{ form.password }}
+              {% for error in form.password.errors %}<span class="field-error">{{ error }}</span>{% endfor %}
+
+              <button class="auth-submit" type="submit">Sign in <span>→</span></button>
+            </form>
+            <p class="role-note"><span>◇</span> Users and admins sign in here. Your role is assigned to your account, not selected on this page.</p>
+          {% endif %}
+
+          <div class="auth-security">
+            <span class="security-lock">▣</span>
+            <span><strong>Your credentials stay protected</strong><small>Passwords are handled by Django and are never saved in browser localStorage.</small></span>
+          </div>
+        </div>
+        <p class="auth-legal">By continuing, you agree to your organization’s security and acceptable use policies.</p>
+      </section>
+    </main>
+  </body>
+</html>

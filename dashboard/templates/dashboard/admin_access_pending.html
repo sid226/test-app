@@ -1,0 +1,38 @@
+{% load static %}
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="description" content="Your Skill Govern administrator access request is pending review.">
+    <title>Admin access pending | Skill Govern</title>
+    <link rel="stylesheet" href="{% static 'dashboard/dashboard.css' %}">
+    <link rel="stylesheet" href="{% static 'dashboard/auth.css' %}">
+  </head>
+  <body class="auth-page">
+    <main class="pending-access-page">
+      <a class="brand pending-brand" href="{% url 'overview' %}">
+        <span class="brand-mark" aria-hidden="true">✦</span>
+        <span><strong>skillgovern</strong><small>AI CAPABILITY CONTROL</small></span>
+      </a>
+      <section class="pending-access-card">
+        <span class="pending-access-icon" aria-hidden="true">◷</span>
+        <span class="auth-kicker">ADMIN ACCESS REQUEST</span>
+        <h1>Waiting for approval</h1>
+        <p>Your account is active as a regular user. An existing administrator must approve your admin access request before you can open the admin dashboard.</p>
+        <div class="request-status">
+          <span><i></i> Pending review</span>
+          <small>Submitted {{ access_request.requested_at|date:"M j, Y" }}</small>
+        </div>
+        <a class="pending-user-link" href="{% url 'overview' %}">Continue to the user dashboard</a>
+        <form method="post" action="{% url 'logout' %}" id="logout-form">
+          {% csrf_token %}
+          <button class="pending-logout" type="submit">Sign out</button>
+        </form>
+      </section>
+      <p class="pending-access-footnote">Once approved, refresh this page or sign in again to continue to Django Admin.</p>
+    </main>
+    {{ auth_user|json_script:"auth-user-data" }}
+    <script src="{% static 'dashboard/dashboard.js' %}" defer></script>
+  </body>
+</html>

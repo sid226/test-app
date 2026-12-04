@@ -1,0 +1,5 @@
+DEMO_USER_USERNAME = "demo_user"
+DEMO_USER_PASSWORD = "DemoUser!2026"
+
+DEMO_ADMIN_USERNAME = "demo_admin"
+DEMO_ADMIN_PASSWORD = "DemoAdmin!2026"
